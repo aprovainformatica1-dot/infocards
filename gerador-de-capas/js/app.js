@@ -1,18 +1,40 @@
-/** Interface: formulário, envio/recorte da imagem, geração e download. */
+/** Interface: campos, envio/recorte da imagem, prévias ao vivo e downloads. */
 (function () {
   const C = window.CapasConfig, U = window.CapasUtils, B = window.CapasBackground, R = window.CapasRender;
   const $ = id => document.getElementById(id);
-  const state = { file: null, cut: null, previewUrl: null, busy: false };
+  const FORMATS = Object.values(C.formats);
+  const PLACEHOLDER = { faixa: 'NOME DO CONCURSO', banca: 'BANCA' };   // só na prévia, enquanto o campo está vazio
+  const state = { file: null, cut: null, previewUrl: null, busy: false, bandCustom: null, timer: null, seq: 0 };
 
   /* ---------- Paletas ---------- */
   function buildPalettes() {
     $('palettes').innerHTML = C.palettes.map((p, i) => `
-      <label class="pal">
+      <label class="pal" title="${p.name}">
         <input type="radio" name="pal" value="${p.id}" ${i === 0 ? 'checked' : ''}>
-        <span class="sw"><i style="background:${p.main}"></i><i style="background:${p.secondary}"></i><i style="background:${p.accent}"></i></span>
+        <span class="mini" style="--m:${p.main};--s:${p.secondary};--a:${p.accent};--b:${p.band};--bt:${p.bandText}">
+          <i class="m-pill"></i><i class="m-title"></i><i class="m-band"></i><i class="m-banca"></i><i class="m-box"></i>
+        </span>
         <span>${p.name}</span>
       </label>`).join('');
   }
+  const currentPal = () => {
+    const id = (document.querySelector('input[name=pal]:checked') || {}).value;
+    return C.palettes.find(p => p.id === id) || C.palettes[0];
+  };
+
+  /* ---------- Cor da faixa central ---------- */
+  function syncBand() {
+    const pal = currentPal();
+    $('f-band').value = state.bandCustom || pal.band;
+    $('btn-band-reset').hidden = !state.bandCustom;
+    $('band-info').textContent = state.bandCustom ? 'Cor personalizada' : 'Cor da paleta';
+  }
+  function onBandInput() {
+    const v = $('f-band').value;
+    state.bandCustom = v.toLowerCase() === currentPal().band.toLowerCase() ? null : v;
+    syncBand(); refresh();
+  }
+  function onPaletteChange() { state.bandCustom = null; syncBand(); refresh(); }
 
   /* ---------- Mensagens ---------- */
   function showErr(msg, offerOriginal) {
@@ -47,7 +69,7 @@
     hideErr();
     if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) { showErr('Formato não suportado. Envie PNG, JPG ou WEBP.'); return; }
     if (file.size > 20 * 1024 * 1024) { showErr('A imagem é grande demais (máximo 20 MB).'); return; }
-    state.file = file; state.busy = true; setCut(null); validate();
+    state.file = file; state.busy = true; setCut(null); refresh();
     setProc(true, 'Preparando a imagem…');
     try {
       setCut(await B.remove(file, onProgress));
@@ -55,7 +77,7 @@
       console.error(e);
       showErr('Não foi possível remover o fundo. Confira a conexão com a internet e tente de novo, ou use a imagem original.', true);
     } finally {
-      state.busy = false; setProc(false); validate();
+      state.busy = false; setProc(false); refresh();
       $('f-img').value = '';
     }
   }
@@ -65,74 +87,106 @@
     hideErr(); state.busy = true; setProc(true, 'Preparando a imagem…');
     try { setCut(await B.useOriginal(state.file)); }
     catch (e) { console.error(e); showErr('Não foi possível ler essa imagem.'); }
-    finally { state.busy = false; setProc(false); validate(); }
+    finally { state.busy = false; setProc(false); refresh(); }
   }
 
   /* ---------- Formulário ---------- */
   function readForm() {
+    const clean = id => $(id).value.trim().replace(/\s+/g, ' ');
     return {
-      concurso: $('f-concurso').value.trim(),
-      faixa: $('f-faixa').value.trim().replace(/\s+/g, ' '),
-      sub: $('f-sub').value.trim().replace(/\s+/g, ' '),
-      banca: $('f-banca').value.trim().replace(/\s+/g, ' '),
+      concurso: clean('f-concurso'), faixa: clean('f-faixa'), sub: clean('f-sub'), banca: clean('f-banca'),
       qty: parseInt($('f-qtd').value, 10),
-      pal: (document.querySelector('input[name=pal]:checked') || {}).value
+      bandColor: state.bandCustom || null,
+      pal: currentPal()
     };
   }
-  function validate() {
-    const d = readForm();
-    $('btn-gerar').disabled = state.busy || !(state.cut && d.concurso && d.faixa && d.banca && d.qty > 0);
+  function missing(d) {
+    const m = [];
+    if (!state.cut) m.push(state.busy ? 'aguardar a imagem' : 'enviar a imagem');
+    if (!d.concurso) m.push('nome do concurso');
+    if (!d.faixa) m.push('texto da faixa');
+    if (!d.banca) m.push('banca');
+    if (!(d.qty > 0)) m.push('quantidade de questões');
+    return m;
   }
 
-  /* ---------- Geração ---------- */
-  async function gerar() {
-    hideErr();
-    const d = readForm();
-    const pal = C.palettes.find(p => p.id === d.pal) || C.palettes[0];
-    const btn = $('btn-gerar');
-    btn.disabled = true; btn.textContent = 'Gerando…';
+  /* ---------- Prévias ao vivo ---------- */
+  /** Dados usados na prévia: campos vazios mostram um texto de exemplo (os downloads exigem tudo preenchido). */
+  function previewData(d) {
+    return { ...d, faixa: d.faixa || PLACEHOLDER.faixa, banca: d.banca || PLACEHOLDER.banca, qty: d.qty > 0 ? d.qty : 100 };
+  }
+
+  async function renderPreviews() {
+    const my = ++state.seq;
+    const d = previewData(readForm());
     try {
-      const box = $('results');
-      box.innerHTML = '';
-      for (const fmt of Object.values(C.formats)) {
-        const canvas = await R.render(fmt, d, pal, state.cut);
-        const card = document.createElement('article');
-        card.className = 'rcard';
-        card.innerHTML = `<h3>${fmt.label}<small>${canvas.width} × ${canvas.height} px</small></h3><div class="rprev"></div><button type="button" class="primary">Baixar PNG</button>`;
-        card.querySelector('.rprev').appendChild(canvas);
-        card.querySelector('button').addEventListener('click', () =>
-          U.download(canvas, `${fmt.filePrefix}-${U.slug(d.concurso)}.png`).catch(() => showErr('Não foi possível baixar o arquivo.')));
-        box.appendChild(card);
-      }
-      $('view-form').hidden = true; $('view-result').hidden = false;
-      window.scrollTo(0, 0);
+      const canvases = [];
+      for (const fmt of FORMATS) canvases.push(await R.render(fmt, d, d.pal, state.cut));
+      if (my !== state.seq) return;                      // chegou uma alteração mais nova: descarta esta
+      FORMATS.forEach((fmt, i) => $('prev-' + fmt.id).replaceChildren(canvases[i]));
     } catch (e) {
       console.error(e);
-      showErr('Não foi possível gerar as capas. Tente novamente.');
-    } finally {
-      btn.textContent = 'Gerar capas'; validate();
+      showErr('Não foi possível atualizar a prévia.');
     }
   }
+  function schedule(delay) {
+    clearTimeout(state.timer);
+    state.timer = setTimeout(renderPreviews, delay);
+  }
 
-  function voltar() {
-    $('view-result').hidden = true; $('view-form').hidden = false;
-    $('results').innerHTML = '';           // libera os canvas; nada fica guardado
+  function updateDownloads() {
+    const miss = missing(readForm());
+    const ok = miss.length === 0 && !state.dlBusy;
+    ['btn-dl-instagram', 'btn-dl-pdf', 'btn-dl-both'].forEach(id => { $(id).disabled = !ok; });
+    $('dl-hint').textContent = miss.length ? 'Para baixar, falta: ' + miss.join(', ') + '.' : '';
+  }
+
+  /** Chamado a cada alteração: atualiza os botões e redesenha as prévias. */
+  function refresh(delay = 0) { updateDownloads(); schedule(delay); }
+  function refreshTyping() { refresh(150); }
+
+  /* ---------- Downloads (sempre renderizam de novo, em resolução total) ---------- */
+  async function download(which) {
+    const d = readForm();
+    if (missing(d).length || state.dlBusy) return;
+    state.dlBusy = true; updateDownloads();
+    hideErr();
+    const slug = U.slug(d.concurso);
+    try {
+      const fmts = which === 'both' ? FORMATS : [C.formats[which]];
+      const items = [];
+      for (const fmt of fmts) {
+        items.push({ canvas: await R.render(fmt, d, d.pal, state.cut), filename: `${fmt.filePrefix}-${slug}.png` });
+      }
+      if (which === 'both') await U.downloadZip(items, `capas-${slug}.zip`);
+      else await U.download(items[0].canvas, items[0].filename);
+    } catch (e) {
+      console.error(e);
+      showErr('Não foi possível baixar o arquivo. Tente novamente.');
+    } finally {
+      state.dlBusy = false; updateDownloads();
+    }
   }
 
   /* ---------- Eventos ---------- */
   function init() {
-    buildPalettes();
-    ['f-concurso', 'f-faixa', 'f-sub', 'f-banca', 'f-qtd'].forEach(id => $(id).addEventListener('input', validate));
+    buildPalettes(); syncBand();
+    FORMATS.forEach(f => { $('dim-' + f.id).textContent = `${f.width * f.scale} × ${f.height * f.scale} px`; });
+    ['f-concurso', 'f-faixa', 'f-sub', 'f-banca', 'f-qtd'].forEach(id => $(id).addEventListener('input', refreshTyping));
+    $('palettes').addEventListener('change', onPaletteChange);
+    $('f-band').addEventListener('input', onBandInput);
+    $('btn-band-reset').addEventListener('click', () => { state.bandCustom = null; syncBand(); refresh(); });
     $('f-img').addEventListener('change', e => handleFile(e.target.files[0]));
     $('btn-trocar').addEventListener('click', () => $('f-img').click());
     $('btn-original').addEventListener('click', useOriginal);
-    $('btn-gerar').addEventListener('click', gerar);
-    $('btn-voltar').addEventListener('click', voltar);
+    $('btn-dl-instagram').addEventListener('click', () => download('instagram'));
+    $('btn-dl-pdf').addEventListener('click', () => download('pdf'));
+    $('btn-dl-both').addEventListener('click', () => download('both'));
     const drop = $('drop');
     ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
     drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
-    validate();
+    refresh();
   }
   init();
 })();

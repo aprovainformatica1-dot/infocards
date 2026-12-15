@@ -40,6 +40,7 @@ window.CapasRender = (function () {
   }
 
   function drawLogo(ctx, L, logo) {
+    if (!logo) return;                         // prévia sem imagem ainda
     const b = L.logo;
     const k = Math.min(b.w / logo.width, b.h / logo.height);
     const w = logo.width * k, h = logo.height * k;
@@ -84,9 +85,9 @@ window.CapasRender = (function () {
   function drawBand(ctx, L, W, d) {
     const { y, h } = L.band;
     const maxW = W * 0.93;
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = d.bandColor;
     ctx.fillRect(0, y, W, h);
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = d.bandText;
     ctx.textAlign = 'center';
 
     // shrink: reduz o tamanho até a linha caber em maxW
@@ -199,7 +200,13 @@ window.CapasRender = (function () {
     ctx.scale(fmt.scale, fmt.scale);
     ctx.textBaseline = 'alphabetic';
 
+    // Faixa: usa a cor da paleta (com o texto definido nela). Se a cor foi personalizada,
+    // o texto passa a ser preto ou branco automaticamente, conforme o contraste.
+    const bandColor = d.bandColor || pal.band;
+    const bandText = bandColor.toLowerCase() === pal.band.toLowerCase() ? pal.bandText : U.textOn(bandColor);
+
     const data = {
+      bandColor, bandText,
       faixa: d.faixa.toLocaleUpperCase('pt-BR'),
       sub: (d.sub || '').toLocaleUpperCase('pt-BR'),
       banca: d.banca.toLocaleUpperCase('pt-BR'),

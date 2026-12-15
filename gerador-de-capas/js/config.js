@@ -10,10 +10,23 @@ window.CapasConfig = {
      Para adicionar uma combinação, copie um bloco e troque os valores.
      main      = selo "SIMULADO DE" e palavra INFORMÁTICA
      secondary = caixa de questões
-     accent    = nome da banca                                  */
+     accent    = nome da banca
+     band      = fundo da faixa central
+     bandText  = texto da faixa central (use sempre uma cor com bom contraste sobre "band")
+     O texto sobre o selo e sobre a caixa é escolhido sozinho (preto ou branco).        */
   palettes: [
-    { id: 'vermelho-laranja', name: 'Vermelho e laranja', main: '#E30F0F', secondary: '#F59A07', accent: '#E30F0F' },
-    { id: 'azul-laranja',     name: 'Azul e laranja',     main: '#00009A', secondary: '#1A50A0', accent: '#F59A07' }
+    { id: 'vermelho-laranja', name: 'Vermelho e laranja',     main: '#E30F0F', secondary: '#F59A07', accent: '#E30F0F', band: '#000000', bandText: '#FFFFFF' },
+    { id: 'azul-laranja',     name: 'Azul e laranja',         main: '#00009A', secondary: '#1A50A0', accent: '#F59A07', band: '#000000', bandText: '#FFFFFF' },
+    { id: 'azul-dourado',     name: 'Azul-marinho e dourado', main: '#0B2E6B', secondary: '#E0A526', accent: '#1F5FBF', band: '#0B2E6B', bandText: '#FFD451' },
+    { id: 'verde-amarelo',    name: 'Verde e amarelo',        main: '#0A6B3A', secondary: '#F2C200', accent: '#B87400', band: '#0A3D26', bandText: '#FFFFFF' },
+    { id: 'roxo-lilas',       name: 'Roxo e lilás',           main: '#5B21B6', secondary: '#A78BFA', accent: '#7C3AED', band: '#2E1065', bandText: '#FFFFFF' },
+    { id: 'vinho-dourado',    name: 'Vinho e dourado',        main: '#7A1230', secondary: '#D4A017', accent: '#9B1B3F', band: '#3F0A1A', bandText: '#F5D77A' },
+    { id: 'bordo-creme',      name: 'Bordô e creme',          main: '#6D0F24', secondary: '#EBCFA8', accent: '#A31D3C', band: '#6D0F24', bandText: '#FFFFFF' },
+    { id: 'turquesa-marinho', name: 'Turquesa e marinho',     main: '#087986', secondary: '#0B2545', accent: '#D4630F', band: '#0B2545', bandText: '#FFFFFF' },
+    { id: 'laranja-marinho',  name: 'Laranja e marinho',      main: '#C2410C', secondary: '#12355B', accent: '#C2410C', band: '#12355B', bandText: '#FFFFFF' },
+    { id: 'preto-amarelo',    name: 'Grafite e amarelo',      main: '#1C1C1C', secondary: '#FFC800', accent: '#B07F00', band: '#FFC400', bandText: '#111111' },
+    { id: 'azul-vermelho',    name: 'Azul royal e vermelho',  main: '#1747B5', secondary: '#D62828', accent: '#D62828', band: '#0A1F5C', bandText: '#FFFFFF' },
+    { id: 'lilas-turquesa',   name: 'Lilás e turquesa',       main: '#6B3FA0', secondary: '#2EC4B6', accent: '#0E8F86', band: '#2B1A47', bandText: '#FFFFFF' }
   ],
 
   /* ---------- Fontes (equivalentes gratuitas do Google Fonts) ---------- */

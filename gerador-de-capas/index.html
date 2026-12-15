@@ -16,49 +16,40 @@
   <p>Capas dos simulados de Informática: Instagram/Kiwify e primeira página do PDF.</p>
 </header>
 
-<main>
-  <!-- ETAPA 1: dados -->
-  <section id="view-form" class="card">
-    <div class="grid">
-      <div class="col">
-        <label class="f">Nome do concurso <small>(usado no nome dos arquivos)</small>
-          <input type="text" id="f-concurso" placeholder="Ex.: PCMA" autocomplete="off">
-        </label>
-        <label class="f">Texto principal da faixa central
-          <input type="text" id="f-faixa" placeholder="Ex.: PCMA ou Prefeitura de São Mateus - MA" autocomplete="off">
-        </label>
-        <label class="f">Subtítulo / cargo <small>(opcional)</small>
-          <input type="text" id="f-sub" placeholder="Ex.: Médico Legista" autocomplete="off">
-        </label>
-        <label class="f">Banca organizadora
-          <input type="text" id="f-banca" placeholder="Ex.: Cebraspe" autocomplete="off">
-        </label>
-        <label class="f">Quantidade de questões
-          <input type="number" id="f-qtd" min="1" max="9999" value="100">
-        </label>
-        <div class="f">Combinação de cores
-          <div id="palettes" class="palettes"></div>
-        </div>
-      </div>
+<main class="workspace">
+  <!-- ESQUERDA: campos e configurações -->
+  <section class="card panel" aria-label="Dados da capa">
+    <label class="f">Nome do concurso <small>(usado no nome dos arquivos)</small>
+      <input type="text" id="f-concurso" placeholder="Ex.: PCMA" autocomplete="off">
+    </label>
+    <label class="f">Texto principal da faixa central
+      <input type="text" id="f-faixa" placeholder="Ex.: PCMA ou Prefeitura de São Mateus - MA" autocomplete="off">
+    </label>
+    <label class="f">Subtítulo / cargo <small>(opcional)</small>
+      <input type="text" id="f-sub" placeholder="Ex.: Médico Legista" autocomplete="off">
+    </label>
+    <label class="f">Banca organizadora
+      <input type="text" id="f-banca" placeholder="Ex.: Cebraspe" autocomplete="off">
+    </label>
+    <label class="f">Quantidade de questões
+      <input type="number" id="f-qtd" min="1" max="9999" value="100">
+    </label>
 
-      <div class="col">
-        <div class="f">Imagem ou brasão do concurso</div>
-        <label id="drop" class="drop">
-          <input type="file" id="f-img" accept="image/png,image/jpeg,image/webp" hidden>
-          <strong>Clique para enviar</strong> ou arraste a imagem aqui
-          <span>PNG, JPG ou WEBP. O fundo é removido automaticamente.</span>
-        </label>
+    <div class="f">Imagem ou brasão do concurso</div>
+    <label id="drop" class="drop">
+      <input type="file" id="f-img" accept="image/png,image/jpeg,image/webp" hidden>
+      <strong>Clique para enviar</strong> ou arraste a imagem aqui
+      <span>PNG, JPG ou WEBP. O fundo é removido automaticamente.</span>
+    </label>
 
-        <div id="proc" class="proc" hidden>
-          <div class="spinner"></div><span id="proc-text">Processando…</span>
-        </div>
+    <div id="proc" class="proc" hidden>
+      <div class="spinner"></div><span id="proc-text">Processando…</span>
+    </div>
 
-        <div id="preview" class="preview" hidden>
-          <div class="checker"><img id="preview-img" alt="Prévia da imagem sem fundo"></div>
-          <div class="row">
-            <button type="button" class="ghost" id="btn-trocar">Trocar imagem</button>
-          </div>
-        </div>
+    <div id="preview" class="preview" hidden>
+      <div class="checker"><img id="preview-img" alt="Prévia da imagem sem fundo"></div>
+      <div class="row">
+        <button type="button" class="ghost" id="btn-trocar">Trocar imagem</button>
       </div>
     </div>
 
@@ -67,15 +58,37 @@
       <button type="button" class="ghost" id="btn-original" hidden>Usar a imagem original</button>
     </div>
 
-    <div class="actions">
-      <button type="button" class="primary" id="btn-gerar" disabled>Gerar capas</button>
+    <div class="f sep">Combinação de cores
+      <div id="palettes" class="palettes"></div>
+    </div>
+
+    <div class="f">Cor da faixa central
+      <div class="bandrow">
+        <input type="color" id="f-band" value="#000000" aria-label="Cor da faixa central">
+        <span id="band-info">Cor da paleta</span>
+        <button type="button" class="ghost" id="btn-band-reset" hidden>Usar a cor da paleta</button>
+      </div>
     </div>
   </section>
 
-  <!-- ETAPA 2: resultado -->
-  <section id="view-result" hidden>
-    <div class="bar"><button type="button" class="ghost" id="btn-voltar">← Voltar e editar</button></div>
-    <div id="results" class="results"></div>
+  <!-- DIREITA: prévias ao vivo e downloads -->
+  <section class="stage" aria-label="Prévias das capas">
+    <div class="previews">
+      <article class="rcard">
+        <h3>Instagram / Kiwify <small id="dim-instagram"></small></h3>
+        <div class="rprev" id="prev-instagram"></div>
+        <button type="button" class="ghost dl" id="btn-dl-instagram" disabled>Baixar capa Instagram</button>
+      </article>
+      <article class="rcard">
+        <h3>Capa do PDF (A4) <small id="dim-pdf"></small></h3>
+        <div class="rprev" id="prev-pdf"></div>
+        <button type="button" class="ghost dl" id="btn-dl-pdf" disabled>Baixar capa PDF</button>
+      </article>
+    </div>
+    <div class="dlbar">
+      <button type="button" class="primary" id="btn-dl-both" disabled>Baixar as duas capas (ZIP)</button>
+      <p id="dl-hint" class="hint" aria-live="polite"></p>
+    </div>
   </section>
 </main>
 
