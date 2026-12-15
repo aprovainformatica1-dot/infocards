@@ -1,1 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gerador de Capas — DevMapas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Lilita+One&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Gerador de Capas <span>DevMapas</span></h1>
+  <p>Capas dos simulados de Informática: Instagram/Kiwify e primeira página do PDF.</p>
+</header>
 
+<main>
+  <!-- ETAPA 1: dados -->
+  <section id="view-form" class="card">
+    <div class="grid">
+      <div class="col">
+        <label class="f">Nome do concurso <small>(usado no nome dos arquivos)</small>
+          <input type="text" id="f-concurso" placeholder="Ex.: PCMA" autocomplete="off">
+        </label>
+        <label class="f">Texto principal da faixa central
+          <input type="text" id="f-faixa" placeholder="Ex.: PCMA ou Prefeitura de São Mateus - MA" autocomplete="off">
+        </label>
+        <label class="f">Subtítulo / cargo <small>(opcional)</small>
+          <input type="text" id="f-sub" placeholder="Ex.: Médico Legista" autocomplete="off">
+        </label>
+        <label class="f">Banca organizadora
+          <input type="text" id="f-banca" placeholder="Ex.: Cebraspe" autocomplete="off">
+        </label>
+        <label class="f">Quantidade de questões
+          <input type="number" id="f-qtd" min="1" max="9999" value="100">
+        </label>
+        <div class="f">Combinação de cores
+          <div id="palettes" class="palettes"></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="f">Imagem ou brasão do concurso</div>
+        <label id="drop" class="drop">
+          <input type="file" id="f-img" accept="image/png,image/jpeg,image/webp" hidden>
+          <strong>Clique para enviar</strong> ou arraste a imagem aqui
+          <span>PNG, JPG ou WEBP. O fundo é removido automaticamente.</span>
+        </label>
+
+        <div id="proc" class="proc" hidden>
+          <div class="spinner"></div><span id="proc-text">Processando…</span>
+        </div>
+
+        <div id="preview" class="preview" hidden>
+          <div class="checker"><img id="preview-img" alt="Prévia da imagem sem fundo"></div>
+          <div class="row">
+            <button type="button" class="ghost" id="btn-trocar">Trocar imagem</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="err" class="err" role="alert" hidden>
+      <span id="err-text"></span>
+      <button type="button" class="ghost" id="btn-original" hidden>Usar a imagem original</button>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="primary" id="btn-gerar" disabled>Gerar capas</button>
+    </div>
+  </section>
+
+  <!-- ETAPA 2: resultado -->
+  <section id="view-result" hidden>
+    <div class="bar"><button type="button" class="ghost" id="btn-voltar">← Voltar e editar</button></div>
+    <div id="results" class="results"></div>
+  </section>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/background.js"></script>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
