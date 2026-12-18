@@ -1,1 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <script>
+    /* Garante a barra final em /gerador-videos (sem ela, os caminhos relativos dos arquivos quebram). */
+    (function () {
+      var p = location.pathname, ultimo = p.split('/').pop();
+      if (p.charAt(p.length - 1) !== '/' && ultimo.indexOf('.') === -1) location.replace(p + '/' + location.search + location.hash);
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f0750">
+  <meta name="robots" content="noindex">
+  <title>Gerador de Vídeos de Quiz · DevMapas</title>
+  <link rel="stylesheet" href="style.css?v=3.4">
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-conteudo">
+    <span class="marca" aria-hidden="true"></span>
+    <div>
+      <h1>Gerador de Vídeos de Quiz</h1>
+      <p>DevMapas · até 4 questões por vídeo · <span id="versao">versão antiga: atualize com Ctrl+F5</span></p>
+    </div>
+  </div>
+</header>
+
+<main class="pagina">
+
+  <div class="coluna-form">
+
+    <fieldset id="areaEdicao" class="area-edicao">
+
+      <!-- 1. COLAR -->
+      <section class="cartao">
+        <h2><span class="passo">1</span> Cole as questões</h2>
+
+        <details class="instrucoes" open>
+          <summary>Como colar o texto</summary>
+          <ul>
+            <li>Cada questão: enunciado, depois as alternativas <strong>A)</strong>, <strong>B)</strong>, <strong>C)</strong> e <strong>D)</strong>, cada uma em uma linha.</li>
+            <li>Termine cada questão com <strong>GABARITO: B</strong> (a letra correta).</li>
+            <li>A numeração (1), 2)…) é opcional. Deixe uma linha em branco entre as questões.</li>
+            <li>Máximo de 4 questões por vídeo.</li>
+          </ul>
+          <pre>1) Qual protocolo envia e-mails?
+A) IMAP
+B) SMTP
+C) POP3
+D) FTP
+GABARITO: B
+
+2) Qual função soma com critério?
+A) SOMASE
+B) PROCV
+C) SE
+D) CONT.SE
+GABARITO: A</pre>
+        </details>
+
+        <label class="campo">
+          <span class="so-leitor">Texto com as questões</span>
+          <textarea id="textoQuestoes" rows="12" spellcheck="false" placeholder="Cole aqui as questões no padrão acima…"></textarea>
+        </label>
+        <div class="botoes">
+          <button type="button" id="btnLer" class="primario">Ler questões</button>
+          <button type="button" id="btnExemplo" class="texto">Usar exemplo</button>
+        </div>
+        <div id="msgLeitura" class="mensagens" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- 2. CONFERIR + ÁUDIOS -->
+      <section class="cartao">
+        <h2><span class="passo">2</span><span id="tituloAudios"> Confira as questões e anexe os áudios</span></h2>
+
+        <div class="barra-audios">
+          <div class="modo-audio" role="radiogroup" aria-label="Como enviar as narrações">
+            <label class="modo">
+              <input type="radio" name="modoAudio" value="separados" autocomplete="off" checked>
+              <span><strong>Áudios separados</strong><small>um arquivo para cada questão</small></span>
+            </label>
+            <label class="modo">
+              <input type="radio" name="modoAudio" value="unico" autocomplete="off">
+              <span><strong>Áudio único</strong><small>um arquivo com todas as questões</small></span>
+            </label>
+          </div>
+
+          <!-- método atual: um áudio por questão -->
+          <div id="painelSeparados" class="painel-audio">
+            <label class="botao-arquivo primario">
+              Selecionar áudios (até 4)
+              <input type="file" id="inputAudios" accept="audio/*,.mp3,.wav,.m4a,.ogg" multiple hidden>
+            </label>
+            <p class="nota">O áudio de cada questão deve ler <strong>só o enunciado</strong>. Se o nome do arquivo tiver o número (questao1, audio_2…), ele vai para a questão certa; senão, vale a ordem de seleção.</p>
+          </div>
+
+          <!-- novo método: um único áudio com todas as questões -->
+          <div id="painelUnico" class="painel-audio" hidden>
+            <label class="botao-arquivo primario">
+              Selecionar áudio único
+              <input type="file" id="inputAudioUnico" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
+            </label>
+            <p class="nota">A narração deve seguir o padrão <strong>“Questão 1.</strong> enunciado… <strong>Questão 2.</strong> enunciado…” (até 4), com uma pausa depois do número, <strong>sem ler as alternativas nem o gabarito</strong>. O sistema acha cada “Questão N”, remove essa fala e separa os enunciados, tudo no seu navegador. O áudio original não é alterado.</p>
+
+            <div id="unicoInfo" class="unico-info" hidden>
+              <p id="unicoArquivo" class="unico-arquivo"></p>
+              <ol id="unicoTrechos" class="trechos"></ol>
+              <div class="botoes">
+                <button type="button" id="btnUnicoRetry" class="secundario" hidden>Tentar novamente</button>
+                <label class="botao-arquivo leve" id="rotuloUnicoOutro" hidden>
+                  Escolher outro arquivo
+                  <input type="file" id="inputAudioUnico2" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="msgAudios" class="mensagens" role="status" aria-live="polite"></div>
+
+        <p id="vazioQuestoes" class="vazio">Nenhuma questão ainda. Cole o texto acima e clique em “Ler questões”.</p>
+        <div id="listaQuestoes" class="lista-questoes"></div>
+      </section>
+
+      <!-- 3. TEMA E TEMPO -->
+      <section class="cartao">
+        <h2><span class="passo">3</span> Cores e cronômetro</h2>
+
+        <div class="campo">
+          <span class="rotulo">Tema do vídeo</span>
+          <div id="temas" class="temas" role="group" aria-label="Tema do vídeo"></div>
+        </div>
+
+        <label class="campo curto">
+          <span>Contagem regressiva</span>
+          <select id="contagemSelect">
+            <option value="3">3 segundos</option>
+            <option value="5" selected>5 segundos</option>
+            <option value="10">10 segundos</option>
+            <option value="custom">Personalizado…</option>
+          </select>
+        </label>
+        <label class="campo curto" id="contagemCustomBox" hidden>
+          <span>Segundos (1 a 60)</span>
+          <input type="number" id="contagemCustom" min="1" max="60" step="1" value="7">
+        </label>
+
+        <ol id="resumoTempos" class="tempos" aria-live="polite"></ol>
+      </section>
+
+    </fieldset>
+
+    <!-- 4. EXPORTAÇÃO -->
+    <section class="cartao">
+      <h2><span class="passo">4</span> Exportar o MP4 real</h2>
+      <p class="nota">Gera um arquivo de vídeo verdadeiro (1080×1920, 30 FPS, H.264 + AAC) dentro do seu navegador. Nada é enviado a servidores.</p>
+      <p id="avisoCelular" class="aviso" hidden>Você está em um celular: a exportação usa muita memória e pode falhar com várias questões. Se travar, use um computador.</p>
+
+      <div class="campo-motor">
+        <label for="motorExport">Motor de exportação</label>
+        <select id="motorExport">
+          <option value="auto" selected>Automático (rápido, recomendado)</option>
+          <option value="legado">Compatível (FFmpeg.wasm, bem mais lento)</option>
+        </select>
+      </div>
+
+      <div class="botoes">
+        <button type="button" id="btnGerar" class="primario">Gerar MP4</button>
+        <button type="button" id="btnCancelar" class="secundario" hidden>Cancelar</button>
+      </div>
+
+      <div id="blocoProgresso" hidden>
+        <div class="barra" role="progressbar" aria-label="Progresso da exportação" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barraProgresso"><span id="barraPreenchida"></span></div>
+        <p id="statusExport" class="status" aria-live="polite"></p>
+      </div>
+
+      <p id="erro" class="erro" role="alert" hidden></p>
+
+      <div id="resultado" class="resultado" hidden>
+        <h3>MP4 gerado</h3>
+        <video id="videoFinal" controls playsinline preload="metadata"></video>
+        <p id="infoResultado" class="nota"></p>
+        <div class="botoes">
+          <button type="button" id="btnBaixar" class="primario" disabled>Baixar MP4</button>
+          <button type="button" id="btnCompartilhar" class="secundario" hidden>Compartilhar / salvar no celular</button>
+        </div>
+      </div>
+
+      <details class="detalhes">
+        <summary>Detalhes técnicos (log do FFmpeg)</summary>
+        <pre id="logFfmpeg"></pre>
+      </details>
+    </section>
+
+  </div>
+
+  <aside class="coluna-previa" id="previa">
+    <section class="cartao previa-cartao">
+      <h2>Prévia <span class="selo">simulação</span></h2>
+      <div class="moldura">
+        <canvas id="canvasPrevia" width="1080" height="1920" role="img" aria-label="Prévia do vídeo"></canvas>
+      </div>
+      <p id="rotuloPrevia" class="rotulo-previa"></p>
+      <div class="botoes centro">
+        <button type="button" id="btnTocar" class="secundario">▶ Reproduzir prévia</button>
+        <button type="button" id="btnParar" class="secundario" hidden>■ Parar</button>
+      </div>
+      <div class="botoes centro pequenos">
+        <button type="button" id="btnVerPergunta" class="texto">Ver pergunta</button>
+        <button type="button" id="btnVerResposta" class="texto">Ver resposta</button>
+      </div>
+      <p id="msgPrevia" class="aviso" role="alert" hidden></p>
+      <p class="nota centro">A prévia é só uma simulação na tela, com a mesma sequência do vídeo. O arquivo MP4 só existe depois de clicar em “Gerar MP4”.</p>
+    </section>
+  </aside>
+
+</main>
+
+<script src="vendor/ffmpeg/ffmpeg.js"></script>
+<script src="vendor/mp4-muxer/mp4-muxer.js"></script>
+<button type="button" id="btnAtalho" class="atalho-flutuante" aria-label="Alternar entre edição e prévia">▶ Prévia</button>
+
+<script src="temas.js?v=3.4"></script>
+<script src="parser.js?v=3.4"></script>
+<script src="separador.js?v=3.4"></script>
+<script src="timeline.js?v=3.4"></script>
+<script src="renderer.js?v=3.4"></script>
+<script src="audio.js?v=3.4"></script>
+<script src="exportar.js?v=3.4"></script>
+<script src="script.js?v=3.4"></script>
+</body>
+</html>
 
